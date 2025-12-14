@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VK Searcher - OSINT System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
+            colors: {
+              cyber: {
+                900: '#0a0f1c',
+                800: '#111827',
+                700: '#1f2937',
+                500: '#3b82f6',
+                400: '#60a5fa',
+                accent: '#00f0ff',
+                silver: '#e2e8f0',
+              }
+            },
+            animation: {
+              'float': 'float 6s ease-in-out infinite',
+              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              'slide-up': 'slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+              'fade-in': 'fadeIn 1s ease-out forwards',
+            },
+            keyframes: {
+              float: {
+                '0%, 100%': { transform: 'translateY(0)' },
+                '50%': { transform: 'translateY(-20px)' },
+              },
+              slideUp: {
+                '0%': { transform: 'translateY(40px)', opacity: '0' },
+                '100%': { transform: 'translateY(0)', opacity: '1' },
+              },
+              fadeIn: {
+                '0%': { opacity: '0' },
+                '100%': { opacity: '1' },
+              },
+            }
+          }
+        }
+      }
+    </script>
+
+    <style>
+      body {
+        background-color: #050505;
+        color: #e2e8f0;
+        overflow-x: hidden;
+      }
+      
+      .glass-panel {
+        background: rgba(17, 24, 39, 0.7);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      
+      .stagger-1 { animation-delay: 100ms; }
+      .stagger-2 { animation-delay: 200ms; }
+      .stagger-3 { animation-delay: 300ms; }
+      .stagger-4 { animation-delay: 400ms; }
+      
+      .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+      }
+      .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+      }
+
+      .tab-content {
+          display: none;
+          animation: fadeIn 0.5s ease-out forwards;
+      }
+      .tab-content.active {
+          display: flex;
+          flex-direction: column;
+      }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "lucide-react": "https://esm.sh/lucide-react@^0.561.0",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "vite": "https://esm.sh/vite@^7.2.7",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2"
+  }
+}
+</script>
+</head>
+<body class="min-h-screen selection:bg-cyan-500 selection:text-white font-sans relative">
+    <canvas id="bg-canvas" class="fixed top-0 left-0 w-full h-full -z-10 pointer-events-none"></canvas>
+    <nav class="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-md border-b border-white/5 h-20 transition-all duration-500">
+        <div class="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
+            <div class="flex items-center gap-3 w-48 group cursor-pointer hover:scale-105 transition-transform duration-300" onclick="switchTab('home')">
+                <div class="w-10 h-10 relative flex items-center justify-center">
+                    <div class="absolute inset-0 bg-blue-500/30 blur-lg rounded-full animate-pulse-slow"></div>
+                    <img src="https://zupimages.net/up/25/50/kks3.jpg" alt="VK Logo" class="w-full h-full object-cover rounded-full relative z-10 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)] border border-white/10" />
+                </div>
+                <span class="font-bold text-lg tracking-wider text-white hidden sm:block group-hover:text-blue-400 transition-colors">
+                    VK SEARCHER
+                </span>
+            </div>
+    </nav>
+
+    <main class="pt-20 min-h-screen">
+        
+        <div id="home" class="tab-content active w-full flex flex-col items-center min-h-[calc(100vh-80px)]">
+             <div class="w-full flex flex-col items-center pt-8 md:pt-12 min-h-full pb-20">
+                 <div class="relative w-full max-w-[1920px] mx-auto">
+                     <img src="https://zupimages.net/up/25/50/6gdd.jpg" alt="Background Banner" class="w-full h-[28vh] md:h-[70vh] object-cover object-top opacity-100 drop-shadow-2xl" />
+                     <div class="absolute inset-x-0 bottom-0 h-20 md:h-48 bg-gradient-to-t from-black to-transparent"></div>
+                 </div>
+
+                 <div class="relative w-full px-4 flex flex-col items-center z-10 mt-6 md:mt-8 animate-slide-up pb-12">
+                      <div class="flex items-center gap-2 px-5 py-2 rounded-full border border-cyan-500/20 bg-black/60 backdrop-blur-md shadow-[0_0_20px_rgba(6,182,212,0.15)] mb-8 md:mb-12">
+                          <div class="w-2 h-2 rounded-full bg-cyan-400 animate-[pulse_2s_infinite]"></div>
+                          <span class="text-[11px] md:text-xs font-bold text-cyan-400 tracking-[0.25em] uppercase">SYSTEME OPERATIONNEL</span>
+                      </div>
+
+                      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 w-full max-w-5xl">
+                          <div class="bg-zinc-950/80 backdrop-blur-xl border border-white/10 p-5 rounded-xl flex items-center gap-5 hover:border-red-500/40 transition-all duration-300 group shadow-lg cursor-default hover:bg-black hover:-translate-y-1">
+                              <div class="p-3.5 rounded-lg bg-red-500/10 text-red-400 group-hover:text-red-300 group-hover:bg-red-500/20 transition-colors shadow-[0_0_15px_rgba(239,68,68,0.1)]">
+                                  <i data-lucide="eye-off" class="w-6 h-6"></i>
+                              </div>
+                              <div class="flex flex-col text-left">
+                                  <span class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-1">Politique</span>
+                                  <h3 class="text-white font-bold text-base tracking-wide">NO LOGS</h3>
+                                  <p class="text-slate-400 text-xs mt-0.5">Aucune donnée conservée</p>
+                              </div>
+                          </div>
+
+                          <div class="bg-zinc-950/80 backdrop-blur-xl border border-white/10 p-5 rounded-xl flex items-center gap-5 hover:border-blue-500/40 transition-all duration-300 group shadow-lg cursor-default hover:bg-black hover:-translate-y-1">
+                              <div class="p-3.5 rounded-lg bg-blue-500/10 text-blue-400 group-hover:text-blue-300 group-hover:bg-blue-500/20 transition-colors shadow-[0_0_15px_rgba(59,130,246,0.1)]">
+                                  <i data-lucide="server" class="w-6 h-6"></i>
+                              </div>
+                              <div class="flex flex-col text-left">
+                                  <span class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-1">Infrastructure</span>
+                                  <h3 class="text-white font-bold text-base tracking-wide">DÉCENTRALISÉE</h3>
+                                  <p class="text-slate-400 text-xs mt-0.5">Anonymat & Sécurité</p>
+                              </div>
+                          </div>
+
+                          <div class="bg-zinc-950/80 backdrop-blur-xl border border-white/10 p-5 rounded-xl flex items-center gap-5 hover:border-yellow-500/40 transition-all duration-300 group shadow-lg cursor-default hover:bg-black hover:-translate-y-1">
+                              <div class="p-3.5 rounded-lg bg-yellow-500/10 text-yellow-400 group-hover:text-yellow-300 group-hover:bg-yellow-500/20 transition-colors shadow-[0_0_15px_rgba(234,179,8,0.1)]">
+                                  <i data-lucide="zap" class="w-6 h-6"></i>
+                              </div>
+                              <div class="flex flex-col text-left">
+                                  <span class="text-[10px] font-bold tracking-widest text-slate-500 uppercase mb-1">Vitesse</span>
+                                  <h3 class="text-white font-bold text-base tracking-wide">&lt; 10 SECONDES</h3>
+                                  <p class="text-slate-400 text-xs mt-0.5">Résultats Instantanés</p>
+                              </div>
+                          </div>
+                      </div>
+                 </div>
+             </div>
+        </div>
+
+        <div id="tools" class="tab-content w-full flex flex-col items-center justify-start mt-8 px-4">
+             <div class="w-full max-w-3xl space-y-6">
+               <div class="bg-zinc-950/80 backdrop-blur-xl border border-white/10 p-6 md:p-8 rounded-2xl shadow-xl relative overflow-hidden group">
+                  <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-500/20 blur-3xl rounded-full group-hover:bg-blue-500/30 transition-colors"></div>
+                  <h2 class="text-xl md:text-2xl font-bold text-white mb-6 flex items-center gap-3 relative z-10">
+                    <span class="animate-bounce">👋</span> Bienvenue sur VK Searcher !
+                  </h2>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 relative z-10">
+                       <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 hover:border-blue-500/30 transition-colors">
+                         <div class="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] shrink-0"></div>
+                         <span class="text-slate-300 text-xs md:text-sm font-medium">Searcher ultra-rapide.</span>
+                       </div>
+                       <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 hover:border-blue-500/30 transition-colors">
+                         <div class="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] shrink-0"></div>
+                         <span class="text-slate-300 text-xs md:text-sm font-medium">DataBase complète en grande quantité.</span>
+                       </div>
+                       <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 hover:border-blue-500/30 transition-colors">
+                         <div class="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] shrink-0"></div>
+                         <span class="text-slate-300 text-xs md:text-sm font-medium">DataBase entièrement française.</span>
+                       </div>
+                       <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 hover:border-blue-500/30 transition-colors">
+                         <div class="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] shrink-0"></div>
+                         <span class="text-slate-300 text-xs md:text-sm font-medium">Résultats précis.</span>
+                       </div>
+                       <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 hover:border-blue-500/30 transition-colors">
+                         <div class="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] shrink-0"></div>
+                         <span class="text-slate-300 text-xs md:text-sm font-medium">Facile à utiliser.</span>
+                       </div>
+                       <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 hover:border-blue-500/30 transition-colors">
+                         <div class="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)] shrink-0"></div>
+                         <span class="text-slate-300 text-xs md:text-sm font-medium">Support admin réactif.</span>
+                       </div>
+                  </div>
+               </div>
+ 
+               <div class="bg-zinc-950/80 backdrop-blur-xl border border-red-900/30 p-6 md:p-8 rounded-2xl shadow-[0_0_20px_rgba(220,38,38,0.05)] relative overflow-hidden">
+                  <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-red-600 to-transparent"></div>
+                  <h3 class="text-lg font-bold text-red-500 mb-6 flex items-center gap-2 uppercase tracking-widest">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i> Règlement
+                  </h3>
+                  <div class="space-y-4 text-slate-300 text-sm">
+                     <div class="flex gap-4 items-start p-4 bg-red-500/5 rounded-lg border border-red-500/10 hover:bg-red-500/10 transition-colors">
+                       <i data-lucide="shield" class="shrink-0 text-red-500 mt-0.5 w-4 h-4"></i>
+                       <p class="leading-relaxed">
+                         Il est interdit d’utiliser les données à des fins malveillantes, de les stocker ou de les partager.
+                       </p>
+                     </div>
+                     <div class="flex gap-4 items-start p-4 bg-red-500/5 rounded-lg border border-red-500/10 hover:bg-red-500/10 transition-colors">
+                       <i data-lucide="eye-off" class="shrink-0 text-red-500 mt-0.5 w-4 h-4"></i>
+                       <p class="leading-relaxed text-red-200">
+                         Nous ne sommes pas responsables de vos actes et vous serez sévèrement punis.
+                       </p>
+                     </div>
+                  </div>
+               </div>
+             </div>
+        </div>
+
+        <div id="pricing" class="tab-content w-full flex flex-col items-center justify-start mt-8 px-4">
+            <div class="text-center mb-16 opacity-0 animate-slide-up stagger-1">
+              <h2 class="text-2xl font-bold text-white mb-2">Licences d'Accès</h2>
+              <p className="text-slate-500 text-sm">Choisissez le niveau d'accès adapté à vos besoins.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-6xl mb-8">
+              
+              <div class="opacity-0 animate-slide-up stagger-1 bg-zinc-950/50 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/80 hover:shadow-xl p-6 rounded-2xl flex flex-col h-full transition-all duration-300 hover:-translate-y-2">
+                <h3 class="text-xs font-bold tracking-widest text-slate-400 mb-6 uppercase">WEEK PASS</h3>
+                <div class="flex items-baseline gap-1 mb-6">
+                  <span class="text-3xl font-bold text-white">9,99</span>
+                  <span class="text-sm text-slate-500">€</span>
+                </div>
+                <ul class="space-y-4 mb-8 flex-1">
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Accès Standard</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Vitesse Normale</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Support Basic</li>
+                </ul>
+                <a href="https://t.me/kayto76" target="_blank" class="block w-full text-center py-3 rounded-lg text-xs font-bold tracking-widest bg-zinc-900 text-white hover:bg-white hover:text-black border border-zinc-800 transition-all">SÉLECTIONNER</a>
+              </div>
+
+              <div class="opacity-0 animate-slide-up stagger-2 bg-zinc-950/50 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/80 hover:shadow-xl p-6 rounded-2xl flex flex-col h-full transition-all duration-300 hover:-translate-y-2">
+                <h3 class="text-xs font-bold tracking-widest text-slate-400 mb-6 uppercase">MONTH PASS</h3>
+                <div class="flex items-baseline gap-1 mb-6">
+                  <span class="text-3xl font-bold text-white">19,99</span>
+                  <span class="text-sm text-slate-500">€</span>
+                </div>
+                <ul class="space-y-4 mb-8 flex-1">
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Tous les outils</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>File Prioritaire</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Logs Check</li>
+                </ul>
+                <a href="https://t.me/kayto76" target="_blank" class="block w-full text-center py-3 rounded-lg text-xs font-bold tracking-widest bg-zinc-900 text-white hover:bg-white hover:text-black border border-zinc-800 transition-all">SÉLECTIONNER</a>
+              </div>
+
+              <div class="opacity-0 animate-slide-up stagger-3 bg-zinc-950/50 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/80 hover:shadow-xl p-6 rounded-2xl flex flex-col h-full transition-all duration-300 hover:-translate-y-2">
+                <h3 class="text-xs font-bold tracking-widest text-slate-400 mb-6 uppercase">YEAR PASS</h3>
+                <div class="flex items-baseline gap-1 mb-6">
+                  <span class="text-3xl font-bold text-white">29,99</span>
+                  <span class="text-sm text-slate-500">€</span>
+                </div>
+                <ul class="space-y-4 mb-8 flex-1">
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Accès Complet</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>Private Source</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>New Features</li>
+                </ul>
+                <a href="https://t.me/kayto76" target="_blank" class="block w-full text-center py-3 rounded-lg text-xs font-bold tracking-widest bg-zinc-900 text-white hover:bg-white hover:text-black border border-zinc-800 transition-all">SÉLECTIONNER</a>
+              </div>
+
+              <div class="opacity-0 animate-slide-up stagger-4 bg-zinc-950/80 border border-yellow-600/50 shadow-[0_0_30px_rgba(202,138,4,0.1)] hover:shadow-[0_0_50px_rgba(202,138,4,0.2)] p-6 rounded-2xl flex flex-col h-full transition-all duration-300 hover:-translate-y-2">
+                <h3 class="text-xs font-bold tracking-widest text-slate-400 mb-6 uppercase flex justify-between items-center">
+                  LIFETIME <i data-lucide="zap" class="w-3 h-3 text-yellow-500 animate-pulse"></i>
+                </h3>
+                <div class="flex items-baseline gap-1 mb-6">
+                  <span class="text-3xl font-bold text-yellow-500">39,99</span>
+                  <span class="text-sm text-slate-500">€</span>
+                </div>
+                <ul class="space-y-4 mb-8 flex-1">
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-yellow-500"></div>Accès Illimité</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-yellow-500"></div>Support VIP</li>
+                  <li class="flex items-center gap-3 text-sm text-slate-300"><div class="w-1.5 h-1.5 rounded-full bg-yellow-500"></div>Source Privée</li>
+                </ul>
+                <a href="https://t.me/kayto76" target="_blank" class="block w-full text-center py-3 rounded-lg text-xs font-bold tracking-widest bg-gradient-to-r from-yellow-600 to-yellow-500 text-black hover:shadow-[0_0_20px_rgba(234,179,8,0.4)] transition-all">SÉLECTIONNER</a>
+              </div>
+
+            </div>
+
+            <div class="opacity-0 animate-slide-up stagger-4 w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 hover:border-blue-500/30 hover:shadow-[0_0_30px_rgba(37,99,235,0.1)] transition-all duration-300 mb-12">
+               <div class="flex items-center gap-4">
+                 <div class="p-3 bg-blue-500/10 rounded-xl text-blue-400 animate-pulse">
+                   <i data-lucide="code" class="w-6 h-6"></i>
+                 </div>
+                 <div>
+                   <h3 class="font-bold text-blue-400 text-sm tracking-widest uppercase mb-1">API ACCESS KEY</h3>
+                   <p class="text-slate-400 text-xs">Clé d'accès développeur - Rate limit 500/min - Documentation complète</p>
+                 </div>
+               </div>
+               <div class="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
+                  <div class="text-right">
+                    <span class="block text-xl font-bold text-white">79,99€</span>
+                  </div>
+                  <a href="https://t.me/kayto76" target="_blank" class="px-6 py-2 bg-white text-black text-xs font-bold rounded-lg hover:bg-blue-400 hover:text-white transition-all duration-300 shadow-lg">ACHETER</a>
+               </div>
+            </div>
+
+            <div class="w-full max-w-6xl animate-slide-up stagger-4 pb-20">
+              <div class="flex items-center gap-3 mb-8 justify-center">
+                 <i data-lucide="wallet" class="text-cyber-accent w-6 h-6"></i>
+                 <h2 class="text-2xl font-bold text-white uppercase tracking-widest">Shop & Paiement</h2>
+              </div>
+              <div class="bg-zinc-950/50 border border-zinc-800 rounded-2xl p-6 md:p-8 hover:border-zinc-700 transition-colors">
+                 <p class="text-center text-slate-400 mb-8 max-w-2xl mx-auto">
+                   Pour payer, envoyez le montant exact à l'une des adresses ci-dessous, 
+                   puis contactez <a href="https://t.me/kayto76" target="_blank" class="text-blue-400 hover:text-white hover:underline transition-colors font-bold">@kayto76</a> avec la preuve de transaction.
+                 </p>
+                 
+                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="crypto-grid">
+                 </div>
+
+                 <div class="mt-8 text-center pt-6 border-t border-zinc-800">
+                    <p class="text-sm text-slate-500">
+                      Carte Cadeau acceptée : <a href="https://giftmecrypto.io" target="_blank" class="text-white font-mono hover:text-cyber-accent transition-colors">giftmecrypto.io</a>
+                    </p>
+                 </div>
+              </div>
+            </div>
+        </div>
+
+        <div id="support" class="tab-content w-full flex flex-col items-center justify-start mt-8 px-4">
+             <div class="w-full max-w-4xl space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <a href="https://t.me/kayto76" target="_blank" class="flex items-center justify-between p-6 rounded-2xl bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 hover:border-blue-500/50 hover:shadow-[0_0_30px_rgba(59,130,246,0.1)] transition-all duration-300 group">
+                     <div class="flex items-center gap-4">
+                       <div class="p-3 bg-blue-500/10 rounded-full text-blue-400 group-hover:text-blue-300 transition-colors">
+                         <i data-lucide="message-circle" class="w-6 h-6"></i>
+                       </div>
+                       <div class="text-left">
+                         <span class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Support</span>
+                         <span class="block text-lg font-bold text-white group-hover:text-blue-400 transition-colors">@kayto76</span>
+                       </div>
+                     </div>
+                     <i data-lucide="arrow-right" class="text-slate-600 group-hover:text-white group-hover:translate-x-1 transition-all w-5 h-5"></i>
+                  </a>
+
+                  <a href="https://t.me/vksearcher666" target="_blank" class="flex items-center justify-between p-6 rounded-2xl bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 hover:border-cyan-500/50 hover:shadow-[0_0_30px_rgba(6,182,212,0.1)] transition-all duration-300 group">
+                     <div class="flex items-center gap-4">
+                       <div class="p-3 bg-cyan-500/10 rounded-full text-cyan-400 group-hover:text-cyan-300 transition-colors">
+                         <i data-lucide="send" class="w-6 h-6"></i>
+                       </div>
+                       <div class="text-left">
+                         <span class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Canal Officiel</span>
+                         <span class="block text-lg font-bold text-white group-hover:text-cyan-400 transition-colors">VK Searcher</span>
+                       </div>
+                     </div>
+                     <i data-lucide="arrow-right" class="text-slate-600 group-hover:text-white group-hover:translate-x-1 transition-all w-5 h-5"></i>
+                  </a>
+                </div>
+
+                <div class="w-full pb-20">
+                  <div class="flex items-center gap-3 mb-6 px-2">
+                    <i data-lucide="terminal" class="text-cyan-500 w-5 h-5"></i>
+                    <h2 class="text-lg font-bold tracking-widest text-white uppercase">Système de Commandes</h2>
+                    <div class="h-px bg-zinc-800 flex-1 ml-4"></div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="commands-grid">
+                  </div>
+                  
+                  <div class="mt-4 text-center">
+                    <p class="text-[10px] text-slate-600 font-mono">
+                      Bot developed by @loxy0dev, owned by @kayto76.
+                    </p>
+                  </div>
+                </div>
+             </div>
+        </div>
+
+    </main>
+
+    <footer class="fixed bottom-4 right-4 text-[10px] text-zinc-600 font-mono hidden md:block opacity-50 hover:opacity-100 transition-opacity">
+         Windows Activated <br/>
+         VK Searcher v2.0
+    </footer>
+
+    <script>
+      lucide.createIcons();
+
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => {
+            el.classList.remove('active');
+        });
+        document.getElementById(tabId).classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            const span = btn.querySelector('span');
+            if(span) span.remove();
+            btn.classList.remove('text-white', 'shadow-[0_0_20px_rgba(255,255,255,0.1)]');
+            btn.classList.add('text-slate-500', 'hover:text-slate-300', 'hover:bg-white/5');
+            
+            if (btn.dataset.target === tabId) {
+                btn.classList.remove('text-slate-500', 'hover:text-slate-300', 'hover:bg-white/5');
+                btn.classList.add('text-white', 'shadow-[0_0_20px_rgba(255,255,255,0.1)]');
+                const bg = document.createElement('span');
+                bg.className = 'absolute inset-0 bg-zinc-800 -z-10 animate-fade-in';
+                btn.appendChild(bg);
+            }
+        });
+
+        document.getElementById('mobile-menu').classList.add('hidden');
+        
+        lucide.createIcons();
+      }
+
+      function toggleMobileMenu() {
+        document.getElementById('mobile-menu').classList.toggle('hidden');
+      }
+
+      function copyText(text, elementId) {
+        navigator.clipboard.writeText(text);
+        const iconContainer = document.getElementById(elementId);
+        const originalHTML = iconContainer.innerHTML;
+        
+        iconContainer.innerHTML = '<i data-lucide="check" class="text-green-500 w-5 h-5"></i>';
+        lucide.createIcons();
+        
+        setTimeout(() => {
+          iconContainer.innerHTML = originalHTML;
+          lucide.createIcons();
+        }, 2000);
+      }
+
+      const wallets = [
+        { c: "Bitcoin", s: "BTC", a: "bc1qnwu4lgpxr0j88keuy7ckkurl6g4564erp5xy5m", color: "bg-orange-500" },
+        { c: "Solana", s: "SOL", a: "2SneqppnoQjDzSDAa1F4HHjKmMPnGEQs5zxhHY6y2Xrk", color: "bg-purple-500" },
+        { c: "Litecoin", s: "LTC", a: "LLH1o4yaMk3ufViTfqabrD6Fz45zmQkz7w", color: "bg-blue-500" },
+        { c: "Ethereum", s: "ETH", a: "0x517c828EaC6466D4c59bCeeE437829f5b34Cd9Ef", color: "bg-indigo-500" },
+        { c: "Toncoin", s: "TON", a: "UQBe5O5Vyj5_WkuJNdUHCLMHSBGM5N_v8DBzNEoMjEmN1o6_", color: "bg-sky-500" }
+      ];
+
+      const commands = [
+        { cmd: "/info", args: "", desc: "Afficher les informations du bot", icon: "info" },
+        { cmd: "/myinfo", args: "", desc: "Vos informations de compte", icon: "user" },
+        { cmd: "/search", args: "[data]", desc: "Lancer une recherche", icon: "search" },
+        { cmd: "/iplookup", args: "[ip]", desc: "Localisation & Info IP", icon: "globe" },
+        { cmd: "/numberlookup", args: "[tel]", desc: "Intelligence numéro mobile", icon: "phone" }
+      ];
+
+      const walletGrid = document.getElementById('crypto-grid');
+      wallets.forEach((w, i) => {
+        const div = document.createElement('div');
+        const id = `wallet-${i}`;
+        div.className = "glass-panel p-4 rounded-xl border border-slate-700/50 hover:border-cyber-accent/50 transition-all duration-300 group";
+        div.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full ${w.color} shadow-[0_0_10px_currentColor]"></span>
+              <h3 class="font-bold text-slate-200">${w.c}</h3>
+            </div>
+            <button onclick="copyText('${w.a}', '${id}')" class="text-slate-400 hover:text-cyber-accent transition-colors" id="${id}">
+               <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="bg-black/40 p-3 rounded-lg border border-slate-800 font-mono text-xs break-all text-slate-400 group-hover:text-slate-300 transition-colors">
+            ${w.a}
+          </div>
+        `;
+        walletGrid.appendChild(div);
+      });
+
+      const cmdGrid = document.getElementById('commands-grid');
+      commands.forEach((c, i) => {
+        const div = document.createElement('div');
+        const id = `cmd-${i}`;
+        const fullCmd = `${c.cmd} ${c.args}`.trim();
+        div.className = "group relative bg-zinc-900/40 backdrop-blur-md border border-white/5 hover:border-cyan-500/30 rounded-xl p-5 cursor-pointer transition-all duration-300 hover:bg-zinc-900/60 overflow-hidden";
+        div.onclick = (e) => { 
+            if(!e.target.closest('button')) copyText(fullCmd, id); 
+        };
+        div.innerHTML = `
+           <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+           <div class="flex items-start justify-between relative z-10">
+               <div class="flex items-center gap-4">
+                 <div class="p-2.5 rounded-lg bg-zinc-800 text-slate-400 group-hover:text-cyan-400 group-hover:bg-cyan-950/30 transition-colors">
+                   <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+                 </div>
+                 <div>
+                   <div class="flex items-center gap-2 font-mono text-sm">
+                     <span class="text-cyan-400 font-bold tracking-wide group-hover:text-cyan-300">${c.cmd}</span>
+                     ${c.args ? `<span class="text-slate-500 text-xs">${c.args}</span>` : ''}
+                   </div>
+                   <p class="text-slate-400 text-xs mt-1 font-medium">${c.desc}</p>
+                 </div>
+               </div>
+               <div class="text-slate-600 group-hover:text-cyan-500 transition-colors p-2" id="${id}">
+                  <i data-lucide="copy" class="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+               </div>
+            </div>
+        `;
+        cmdGrid.appendChild(div);
+      });
+
+      lucide.createIcons();
+
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      let width, height;
+      const particles = [];
+
+      function initParticles() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        particles.length = 0;
+        
+        const count = Math.min(width / 20, 60);
+        for(let i=0; i<count; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.2,
+            vy: (Math.random() - 0.5) * 0.2,
+            size: Math.random() * 1.5,
+            alpha: Math.random() * 0.5 + 0.1
+          });
+        }
+      }
+
+      function animateParticles() {
+        const gradient = ctx.createRadialGradient(width/2, height/2, 0, width/2, height/2, width*0.6);
+        gradient.addColorStop(0, 'rgba(20, 20, 30, 1)');
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 1)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if(p.x < 0) p.x = width;
+          if(p.x > width) p.x = 0;
+          if(p.y < 0) p.y = height;
+          if(p.y > height) p.y = 0;
+
+          ctx.fillStyle = `rgba(100, 150, 255, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+          ctx.fill();
+        });
+        requestAnimationFrame(animateParticles);
+      }
+
+      window.addEventListener('resize', initParticles);
+      initParticles();
+      animateParticles();
+    </script>
+</body>
+</html>
